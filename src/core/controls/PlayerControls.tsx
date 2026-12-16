@@ -3,18 +3,21 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { PointerLockControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useMuseumStore } from '../store';
-import { resolveCollision } from '../collision/collisionSystem';
+import {
+  ENVIRONMENT_PHYSICS,
+  getGroundHeight,
+  resolveCollision,
+} from '../collision/collisionSystem';
 
-const MOVE_SPEED = 5.2;
-const DAMPING = 10;
+const MOVE_SPEED = 4.6;
+const DAMPING = 9;
 const EYE_HEIGHT = 1.65;
 
-// Pontos da visita guiada (Fase 1 - protótipo; expandido nas próximas fases)
 const GUIDED_WAYPOINTS = [
-  { pos: new THREE.Vector3(0, EYE_HEIGHT, 9), lookAt: new THREE.Vector3(0, 1.5, 0) },
-  { pos: new THREE.Vector3(-4, EYE_HEIGHT, 2), lookAt: new THREE.Vector3(-6, 1.8, 0) },
-  { pos: new THREE.Vector3(4, EYE_HEIGHT, -2), lookAt: new THREE.Vector3(6, 1.6, -4) },
-  { pos: new THREE.Vector3(0, EYE_HEIGHT, -10), lookAt: new THREE.Vector3(0, 1.8, -16) },
+  { pos: new THREE.Vector3(0.2, EYE_HEIGHT, 9.6), lookAt: new THREE.Vector3(0, 1.8, -4) },
+  { pos: new THREE.Vector3(-0.6, EYE_HEIGHT, 6.2), lookAt: new THREE.Vector3(-3.1, 2.2, 5.5) },
+  { pos: new THREE.Vector3(0.4, EYE_HEIGHT, 5.8), lookAt: new THREE.Vector3(3.2, 1.8, 6.2) },
+  { pos: new THREE.Vector3(0.0, EYE_HEIGHT, -4.0), lookAt: new THREE.Vector3(0, 2.5, -14) },
 ];
 
 export function PlayerControls() {
@@ -26,11 +29,20 @@ export function PlayerControls() {
   const selectedItem = useMuseumStore((s) => s.selectedItem);
   const navigationMode = useMuseumStore((s) => s.navigationMode);
   const guidedStepIndex = useMuseumStore((s) => s.guidedStepIndex);
+  const currentEnvironment = useMuseumStore((s) => s.currentEnvironment);
   const setPointerLocked = useMuseumStore((s) => s.setPointerLocked);
 
   const keys = useRef<Record<string, boolean>>({});
   const velocity = useRef(new THREE.Vector3());
-  const targetFov = useRef(60);
+
+  // Posiciona o visitante na entrada ao trocar de ambiente
+  useEffect(() => {
+    const { spawn } = ENVIRONMENT_PHYSICS[currentEnvironment];
+    const groundY = getGroundHeight(currentEnvironment, spawn.x, spawn.z);
+    camera.position.set(spawn.x, groundY + EYE_HEIGHT, spawn.z);
+    camera.lookAt(spawn.x, groundY + EYE_HEIGHT - 0.05, spawn.z - 10);
+    velocity.current.set(0, 0, 0);
+  }, [currentEnvironment, camera]);
 
   // Teclado WASD / Setas
   useEffect(() => {
@@ -57,7 +69,6 @@ export function PlayerControls() {
       forward.y = 0;
       forward.normalize();
 
-      // Scroll para cima (deltaY < 0) move para frente; para baixo move para trás
       const step = -Math.sign(e.deltaY) * 1.1;
       velocity.current.addScaledVector(forward, step * 4.5);
     };
@@ -74,18 +85,8 @@ export function PlayerControls() {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-
-    // Suavização de FOV
-    if (camera instanceof THREE.PerspectiveCamera) {
-      if (Math.abs(camera.fov - targetFov.current) > 0.05) {
-        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov.current, dt * 8);
-        camera.updateProjectionMatrix();
-      }
-    }
-
     if (!hasStarted || isPaused || selectedItem) return;
 
-    // Modo Guiado: interpolação suave até o waypoint atual
     if (navigationMode === 'guided') {
       const wp = GUIDED_WAYPOINTS[guidedStepIndex % GUIDED_WAYPOINTS.length];
       camera.position.lerp(wp.pos, dt * 2.2);
@@ -97,7 +98,6 @@ export function PlayerControls() {
       return;
     }
 
-    // Modo Livre (WASD)
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0;
@@ -122,11 +122,12 @@ export function PlayerControls() {
 
     const nextX = camera.position.x + velocity.current.x * dt;
     const nextZ = camera.position.z + velocity.current.z * dt;
-    const resolved = resolveCollision(nextX, nextZ);
+    const resolved = resolveCollision(currentEnvironment, nextX, nextZ);
 
+    const targetY = getGroundHeight(currentEnvironment, resolved.x, resolved.z) + EYE_HEIGHT;
     camera.position.x = resolved.x;
     camera.position.z = resolved.z;
-    camera.position.y = EYE_HEIGHT;
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, dt * 10);
   });
 
   if (navigationMode === 'guided') {

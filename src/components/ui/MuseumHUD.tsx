@@ -225,25 +225,56 @@ export function MuseumHUD() {
         </button>
       </div>
 
-      {/* Dica de controle quando o ponteiro não está travado no modo livre */}
+      {/* Dica de controle discreta no rodapé */}
       {navigationMode === 'free' && !isPointerLocked && !isPaused && !selectedItem && (
         <div
           style={{
             position: 'fixed',
-            bottom: '1.5rem',
+            bottom: '1.6rem',
             left: '50%',
             transform: 'translateX(-50%)',
-            background: 'var(--bg-panel)',
-            border: '1px solid rgba(240,230,210,0.15)',
-            padding: '0.5rem 1rem',
-            borderRadius: '4px',
-            fontSize: '0.78rem',
-            color: 'var(--text-muted)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.45rem',
             pointerEvents: 'none',
             zIndex: 20,
           }}
         >
-          Clique na cena para olhar ao redor • Use <strong style={{ color: 'var(--beige)' }}>W A S D</strong> para caminhar
+          <div
+            style={{
+              width: '18px',
+              height: '28px',
+              borderRadius: '9px',
+              border: '1.5px solid rgba(240,230,210,0.8)',
+              display: 'flex',
+              justifyContent: 'center',
+              paddingTop: '5px',
+            }}
+          >
+            <div
+              style={{
+                width: '2px',
+                height: '6px',
+                borderRadius: '1px',
+                background: 'var(--beige)',
+              }}
+            />
+          </div>
+          <div
+            style={{
+              fontSize: '0.68rem',
+              letterSpacing: '0.28em',
+              textTransform: 'uppercase',
+              color: 'rgba(240,230,210,0.88)',
+              textShadow: '0 1px 8px rgba(0,0,0,0.8)',
+            }}
+          >
+            Explore a trajetória de Cartola
+          </div>
+          <div style={{ fontSize: '0.7rem', color: 'rgba(240,230,210,0.55)' }}>
+            Clique na cena para olhar • Scroll ou W A S D para caminhar
+          </div>
         </div>
       )}
 
@@ -344,6 +375,16 @@ export function MuseumHUD() {
               <p style={{ fontSize: '0.85rem', color: 'var(--gold-soft)', marginBottom: '1rem' }}>
                 {selectedItem.subtitle}
               </p>
+            )}
+
+            {selectedItem.imageUrl && (
+              <div style={{ marginBottom: '1rem', overflow: 'hidden', borderRadius: '2px', border: '1px solid rgba(212,175,55,0.22)' }}>
+                <img
+                  src={selectedItem.imageUrl}
+                  alt={selectedItem.title}
+                  style={{ width: '100%', maxHeight: '280px', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
             )}
 
             <p style={{ fontSize: '0.92rem', lineHeight: 1.65, color: '#d8cfc2', marginBottom: '1.25rem' }}>
