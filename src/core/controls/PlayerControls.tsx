@@ -48,19 +48,22 @@ export function PlayerControls() {
     };
   }, []);
 
-  // Scroll para aproximação contextual (FOV)
+  // Scroll para caminhar para frente e para trás
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
-      if (!hasStarted || isPaused || selectedItem) return;
-      targetFov.current = THREE.MathUtils.clamp(
-        targetFov.current + e.deltaY * 0.025,
-        35,
-        70
-      );
+      if (!hasStarted || isPaused || selectedItem || navigationMode !== 'free') return;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      forward.y = 0;
+      forward.normalize();
+
+      // Scroll para cima (deltaY < 0) move para frente; para baixo move para trás
+      const step = -Math.sign(e.deltaY) * 1.1;
+      velocity.current.addScaledVector(forward, step * 4.5);
     };
     window.addEventListener('wheel', onWheel, { passive: true });
     return () => window.removeEventListener('wheel', onWheel);
-  }, [hasStarted, isPaused, selectedItem]);
+  }, [hasStarted, isPaused, selectedItem, navigationMode, camera]);
 
   // Libera o ponteiro ao pausar ou abrir um item
   useEffect(() => {
